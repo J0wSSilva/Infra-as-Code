@@ -1,0 +1,4 @@
+---
+# Defina via: ansible-playbook site.yml -e "grafana_admin_password=sua-senha"
+# Ou use Ansible Vault: ansible-vault encrypt_string 'sua-senha' --name grafana_admin_password
+grafana_admin_password: "{{ lookup('env', 'GRAFANA_ADMIN_PASSWORD') | default('change-me-in-prod') }}"

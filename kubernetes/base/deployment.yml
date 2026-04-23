@@ -1,0 +1,105 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trackflow-api
+  namespace: trackflow
+  labels:
+    app: trackflow-api
+    version: "1.0.0"
+spec:
+  replicas: 2                    # Começa com 2 — HPA vai escalar conforme carga
+  selector:
+    matchLabels:
+      app: trackflow-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1                # Sobe 1 pod novo antes de derrubar o antigo
+      maxUnavailable: 0          # Zero downtime durante deploy
+  template:
+    metadata:
+      labels:
+        app: trackflow-api
+        version: "1.0.0"
+      annotations:
+        # Prometheus vai scraping nessa porta/path automaticamente
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: trackflow-api
+          image: trackflow-api:latest
+          imagePullPolicy: IfNotPresent   # Usa imagem local no dev
+          ports:
+            - containerPort: 8000
+              name: http
+
+          # Variáveis não-sensíveis do ConfigMap
+          envFrom:
+            - configMapRef:
+                name: trackflow-config
+
+          # Variáveis sensíveis do Secret
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: trackflow-secrets
+                  key: DB_PASSWORD
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trackflow-secrets
+                  key: JWT_SECRET_KEY
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: trackflow-secrets
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trackflow-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+
+          # Liveness: se falhar 3x, o pod é reiniciado
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+
+          # Readiness: pod só recebe tráfego quando estiver pronto
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+
+          # Limites de recursos — essencial para o HPA funcionar
+          resources:
+            requests:
+              cpu: "100m"       # 0.1 CPU garantido
+              memory: "128Mi"
+            limits:
+              cpu: "500m"       # Máximo 0.5 CPU
+              memory: "512Mi"
+
+      # Garante que pods fiquem em nós diferentes (alta disponibilidade)
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values: [trackflow-api]
+                topologyKey: kubernetes.io/hostname

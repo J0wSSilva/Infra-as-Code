@@ -1,0 +1,26 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trackflow
+  labels:
+    app: trackflow
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: trackflow-config
+  namespace: trackflow
+data:
+  # Configurações não-sensíveis da aplicação
+  APP_ENV: "production"
+  APP_PORT: "8000"
+  LOG_LEVEL: "INFO"
+  # MiniStack endpoints (em prod real, seriam endpoints AWS reais)
+  AWS_ENDPOINT_URL: "http://trackflow-ministack:4566"
+  AWS_DEFAULT_REGION: "us-east-1"
+  SQS_QUEUE_NAME: "trackflow-events-dev"
+  REDIS_HOST: "trackflow-redis"
+  REDIS_PORT: "6379"
+  DB_NAME: "trackflow"
+  DB_USER: "trackflow_user"

@@ -1,0 +1,69 @@
+---
+# Role: k8s-node — instala k3s e configura kubeconfig
+
+- name: Verificar se k3s já está instalado
+  stat:
+    path: /usr/local/bin/k3s
+  register: k3s_binary
+
+- name: Instalar k3s
+  shell: |
+    curl -sfL https://get.k3s.io | \
+    INSTALL_K3S_VERSION="v1.29.0+k3s1" sh -s - \
+      --write-kubeconfig-mode 644 \
+      --disable=traefik \
+      --node-name trackflow-master
+  when: not k3s_binary.stat.exists
+  args:
+    creates: /usr/local/bin/k3s
+
+- name: Criar diretório .kube para o usuário
+  file:
+    path: "/home/{{ ansible_user }}/.kube"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Copiar kubeconfig do k3s
+  copy:
+    src: /etc/rancher/k3s/k3s.yaml
+    dest: "/home/{{ ansible_user }}/.kube/config"
+    owner: "{{ ansible_user }}"
+    mode: '0600'
+    remote_src: true
+
+- name: Instalar NGINX Ingress Controller via Helm
+  become: false
+  shell: |
+    helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+    helm repo update
+    helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+      --namespace ingress-nginx \
+      --create-namespace \
+      --set controller.service.type=NodePort \
+      --set controller.service.nodePorts.http=30080 \
+      --set controller.service.nodePorts.https=30443 \
+      --wait --timeout 120s
+  environment:
+    KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+  args:
+    creates: /tmp/ingress-installed
+
+- name: Instalar Metrics Server (necessário para HPA)
+  become: false
+  shell: |
+    kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+    # Patch para funcionar sem TLS no k3s local
+    kubectl patch deployment metrics-server -n kube-system \
+      --type='json' \
+      -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+  environment:
+    KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+  changed_when: false
+
+- name: Aguardar k3s ficar pronto
+  become: false
+  shell: kubectl wait --for=condition=Ready nodes --all --timeout=60s
+  environment:
+    KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+  changed_when: false

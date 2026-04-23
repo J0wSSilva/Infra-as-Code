@@ -1,0 +1,48 @@
+---
+# Role: monitoring — instala Prometheus + Grafana + Loki via Helm
+
+- name: Adicionar repositório Helm do Prometheus
+  become: false
+  shell: |
+    helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+    helm repo add grafana https://grafana.github.io/helm-charts
+    helm repo update
+  changed_when: false
+
+- name: Criar namespace monitoring
+  become: false
+  shell: kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+  environment:
+    KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+  changed_when: false
+
+- name: Instalar kube-prometheus-stack (Prometheus + Grafana + Alertmanager)
+  become: false
+  shell: |
+    helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+      --namespace monitoring \
+      --set grafana.adminPassword="{{ grafana_admin_password }}" \
+      --set grafana.service.type=NodePort \
+      --set grafana.service.nodePort=30300 \
+      --set prometheus.service.type=NodePort \
+      --set prometheus.service.nodePort=30090 \
+      --set alertmanager.service.type=NodePort \
+      --set alertmanager.service.nodePort=30093 \
+      --wait --timeout 300s
+  environment:
+    KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+  args:
+    creates: /tmp/prometheus-installed
+
+- name: Instalar Loki (logs centralizados)
+  become: false
+  shell: |
+    helm upgrade --install loki grafana/loki-stack \
+      --namespace monitoring \
+      --set grafana.enabled=false \
+      --set promtail.enabled=true \
+      --wait --timeout 180s
+  environment:
+    KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+  args:
+    creates: /tmp/loki-installed

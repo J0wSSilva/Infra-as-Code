@@ -1,0 +1,124 @@
+# =============================================================================
+# TrackFlow .gitignore
+# Python · Terraform · Ansible · Kubernetes · Docker · Node · OS
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# SEGURANÇA — nunca commitar
+# -----------------------------------------------------------------------------
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+.env
+.env.*
+!.env.example
+secrets/
+*secret*
+*password*
+*credentials*
+vault-token
+kubeconfig
+kubeconfig.*
+~/.kube/
+
+# -----------------------------------------------------------------------------
+# TERRAFORM
+# -----------------------------------------------------------------------------
+**/.terraform/
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+*.tfvars
+!environments/*/terraform.tfvars   # tfvars de exemplo são versionados
+terraform.tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# -----------------------------------------------------------------------------
+# PYTHON
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+*.pyo
+
+# -----------------------------------------------------------------------------
+# ANSIBLE
+# -----------------------------------------------------------------------------
+*.retry
+ansible/roles/*/files/secret*
+ansible/vault_pass.txt
+ansible/.vault_pass
+
+# -----------------------------------------------------------------------------
+# DOCKER
+# -----------------------------------------------------------------------------
+app/.venv/
+
+# -----------------------------------------------------------------------------
+# KUBERNETES
+# -----------------------------------------------------------------------------
+kubernetes/overlays/prod/secrets/
+*.kubeconfig
+
+# -----------------------------------------------------------------------------
+# SISTEMA OPERACIONAL
+# -----------------------------------------------------------------------------
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.nfs*
+
+# -----------------------------------------------------------------------------
+# EDITORES
+# -----------------------------------------------------------------------------
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# -----------------------------------------------------------------------------
+# LOGS E TEMPORÁRIOS
+# -----------------------------------------------------------------------------
+*.log
+logs/
+tmp/
+temp/
+.tmp/

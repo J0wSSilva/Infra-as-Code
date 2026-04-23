@@ -1,0 +1,33 @@
+---
+# =============================================================================
+# TrackFlow — Playbook Principal
+# Uso: ansible-playbook -i inventory/hosts.yml site.yml
+# =============================================================================
+
+- name: Configuração base de todos os nós
+  hosts: all
+  become: true
+  tags: [base]
+  roles:
+    - base
+
+- name: Instalar Docker
+  hosts: all
+  become: true
+  tags: [docker]
+  roles:
+    - docker
+
+- name: Configurar nós Kubernetes
+  hosts: k8s_nodes
+  become: true
+  tags: [k8s, k8s-node]
+  roles:
+    - k8s-node
+
+- name: Instalar monitoramento
+  hosts: monitoring
+  become: true
+  tags: [monitoring]
+  roles:
+    - monitoring

@@ -1,0 +1,105 @@
+{
+  "title": "TrackFlow API — Dashboard",
+  "uid": "trackflow-main",
+  "tags": ["trackflow", "fastapi"],
+  "timezone": "browser",
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Requisições por segundo",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "targets": [{
+        "expr": "sum(rate(http_requests_total{job=\"trackflow-api\"}[1m]))",
+        "legendFormat": "req/s"
+      }],
+      "options": {"colorMode": "background", "graphMode": "area"}
+    },
+    {
+      "id": 2,
+      "title": "Latência P95 (ms)",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "targets": [{
+        "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"trackflow-api\"}[5m])) * 1000",
+        "legendFormat": "P95 ms"
+      }],
+      "options": {"colorMode": "background"},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 200},
+              {"color": "red", "value": 500}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Taxa de Erros 5xx (%)",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "targets": [{
+        "expr": "sum(rate(http_requests_total{job=\"trackflow-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{job=\"trackflow-api\"}[5m])) * 100",
+        "legendFormat": "error %"
+      }],
+      "options": {"colorMode": "background"}
+    },
+    {
+      "id": 4,
+      "title": "Pods Ativos",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "targets": [{
+        "expr": "count(up{job=\"trackflow-api\"} == 1)",
+        "legendFormat": "pods"
+      }]
+    },
+    {
+      "id": 5,
+      "title": "Requisições por Endpoint",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "targets": [{
+        "expr": "sum by (handler) (rate(http_requests_total{job=\"trackflow-api\"}[1m]))",
+        "legendFormat": "{{handler}}"
+      }]
+    },
+    {
+      "id": 6,
+      "title": "Latência por Endpoint (P95)",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "targets": [{
+        "expr": "histogram_quantile(0.95, sum by (handler, le) (rate(http_request_duration_seconds_bucket{job=\"trackflow-api\"}[5m]))) * 1000",
+        "legendFormat": "{{handler}}"
+      }]
+    },
+    {
+      "id": 7,
+      "title": "CPU Usage (%)",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "targets": [{
+        "expr": "rate(process_cpu_seconds_total{job=\"trackflow-api\"}[1m]) * 100",
+        "legendFormat": "{{instance}}"
+      }]
+    },
+    {
+      "id": 8,
+      "title": "Memória (MB)",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "targets": [{
+        "expr": "process_resident_memory_bytes{job=\"trackflow-api\"} / 1024 / 1024",
+        "legendFormat": "{{instance}}"
+      }]
+    }
+  ],
+  "time": {"from": "now-1h", "to": "now"},
+  "schemaVersion": 38
+}

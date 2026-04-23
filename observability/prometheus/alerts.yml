@@ -1,0 +1,49 @@
+groups:
+  - name: trackflow
+    rules:
+      # Alerta se CPU > 80% por 5 minutos
+      - alert: HighCPUUsage
+        expr: |
+          rate(process_cpu_seconds_total{job="trackflow-api"}[5m]) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU alta na TrackFlow API"
+          description: "CPU acima de 80% por mais de 5 minutos. Valor atual: {{ $value }}%"
+
+      # Alerta se latência P95 > 500ms
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95,
+            rate(http_request_duration_seconds_bucket{job="trackflow-api"}[5m])
+          ) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latência alta na TrackFlow API"
+          description: "P95 acima de 500ms. Valor atual: {{ $value }}s"
+
+      # Alerta se taxa de erros 5xx > 5%
+      - alert: HighErrorRate
+        expr: |
+          rate(http_requests_total{job="trackflow-api",status=~"5.."}[5m])
+          /
+          rate(http_requests_total{job="trackflow-api"}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Taxa de erros alta na TrackFlow API"
+          description: "Mais de 5% das requisições estão retornando 5xx"
+
+      # Alerta se pod ficar indisponível
+      - alert: PodDown
+        expr: up{job="trackflow-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TrackFlow API indisponível"
+          description: "O pod {{ $labels.instance }} está down"

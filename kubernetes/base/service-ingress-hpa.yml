@@ -1,0 +1,80 @@
+---
+# Service — expõe os pods internamente no cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: trackflow-api
+  namespace: trackflow
+  labels:
+    app: trackflow-api
+spec:
+  selector:
+    app: trackflow-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  type: ClusterIP
+---
+# Ingress — roteamento externo via NGINX Ingress Controller
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: trackflow-ingress
+  namespace: trackflow
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/rate-limit: "100"          # 100 req/s por IP
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: trackflow.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: trackflow-api
+                port:
+                  number: 80
+---
+# HPA — escala automaticamente de 2 a 10 pods baseado em CPU
+# Para ver em ação: kubectl get hpa -n trackflow -w
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: trackflow-api-hpa
+  namespace: trackflow
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: trackflow-api
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    # Escala quando CPU média dos pods passar de 70%
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    # Também escala por memória
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30    # Espera 30s antes de escalar para cima
+      policies:
+        - type: Pods
+          value: 2                       # Adiciona no máximo 2 pods por vez
+          periodSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 300   # Espera 5min antes de reduzir (evita flapping)

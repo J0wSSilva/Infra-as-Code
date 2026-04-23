@@ -1,0 +1,45 @@
+---
+# Role: base — configuração base do sistema operacional
+# Idempotente: pode rodar múltiplas vezes sem efeito colateral
+
+- name: Atualizar cache apt
+  apt:
+    update_cache: true
+    cache_valid_time: 3600  # Só atualiza se o cache tiver mais de 1h
+
+- name: Instalar pacotes base
+  apt:
+    name:
+      - curl
+      - wget
+      - git
+      - vim
+      - htop
+      - jq
+      - net-tools
+      - python3-pip
+    state: present
+
+- name: Configurar timezone para America/Sao_Paulo
+  timezone:
+    name: America/Sao_Paulo
+
+- name: Configurar limites de arquivo (necessário para k8s)
+  pam_limits:
+    domain: "*"
+    limit_type: "{{ item.type }}"
+    limit_item: nofile
+    value: "{{ item.value }}"
+  loop:
+    - { type: soft, value: 65536 }
+    - { type: hard, value: 65536 }
+
+- name: Desabilitar swap (requisito do Kubernetes)
+  command: swapoff -a
+  changed_when: false
+
+- name: Garantir swap desabilitado no fstab
+  replace:
+    path: /etc/fstab
+    regexp: '^([^#].*\sswap\s.*)$'
+    replace: '# \1'
