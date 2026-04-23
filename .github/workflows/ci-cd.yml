@@ -1,10 +1,7 @@
 name: TrackFlow CI/CD
 
 on:
-  push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main]
+  workflow_dispatch: # desativado — stack local, trigger manual apenas
 
 env:
   REGISTRY: ghcr.io
