@@ -211,7 +211,7 @@ O tutorial completo está em [`docs/`](./docs/TUTORIAL.md) — cada fase explica
 
 **Jonathan Santos Silva**
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-jonathansilva-devops-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/jonathansilva-devops/)
+[![LinkedIn](https://img.shields.io/badge/-LinkedIn-blue?style=flat-square&logo=Linkedin&logoColor=white)](https://www.linkedin.com/in/jonathansilva-devops)
 [![GitHub](https://img.shields.io/badge/GitHub-J0wSSilva-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/J0wSSilva)
 
 *Desenvolvedor DevOps apaixonado por automação e infraestrutura como código.*
